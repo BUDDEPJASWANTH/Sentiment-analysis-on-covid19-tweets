@@ -41,6 +41,9 @@ def create_topic_if_not_exists():
 
 def simulate_stream():
     create_topic_if_not_exists()
+    if kafka is None:
+        raise RuntimeError("Kafka support is unavailable. Install it with: pip install confluent-kafka")
+
     producer = kafka.Producer({'bootstrap.servers': KAFKA_BROKER})
     
     print(f"Loading data from {DATA_PATH}...")
@@ -53,7 +56,7 @@ def simulate_stream():
         return
 
     # Geo-location data: Country and Bounding Box [lat_min, lat_max, lon_min, lon_max]
-    locations = [
+    locations: list[dict[str, Any]] = [
         {"country": "United States", "bbox": [24.396308, 49.384358, -125.0, -66.93457]},
         {"country": "India", "bbox": [6.554607, 35.674545, 68.1624, 97.3956]},
         {"country": "United Kingdom", "bbox": [49.823887, 60.846998, -10.854492, 1.76896]},
@@ -73,7 +76,7 @@ def simulate_stream():
             lat = random.uniform(loc["bbox"][0], loc["bbox"][1])
             lon = random.uniform(loc["bbox"][2], loc["bbox"][3])
             
-            payload = {
+            payload: dict[str, Any] = {
                 "tweet_id": str(uuid.uuid4()),
                 "original_text": str(tweet.get("original_text", "")),
                 "source": str(tweet.get("source", "Unknown")),

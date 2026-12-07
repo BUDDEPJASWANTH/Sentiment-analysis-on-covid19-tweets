@@ -1,5 +1,5 @@
 import { createElement, useEffect, useState } from "react";
-import axios from "axios";
+import api, { API_BASE_URL } from "./api";
 import { motion as Motion, useMotionValue, useTransform } from "framer-motion";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip,
@@ -77,7 +77,7 @@ const InsightsPanel = ({ delay = 0 }) => {
   useEffect(() => {
     const fetchInsights = async () => {
       try {
-        const res = await axios.get("http://127.0.0.1:8000/insights");
+        const res = await api.get("/insights");
         if (res.data && res.data.insights) {
           setInsights(res.data.insights);
         }
@@ -132,7 +132,7 @@ const SentimentMap = ({ delay = 0 }) => {
   useEffect(() => {
     const fetchGeoData = async () => {
       try {
-        const res = await axios.get("http://127.0.0.1:8000/geo-sentiment");
+        const res = await api.get("/geo-sentiment");
         if (Array.isArray(res.data)) {
           setGeoData(res.data);
         }
@@ -237,7 +237,7 @@ const ReportModal = ({ isOpen, onClose, generating, setGenerating }) => {
 
   const handleExportCSV = () => {
     try {
-      window.open("http://127.0.0.1:8000/export-csv", "_blank");
+      window.open(`${API_BASE_URL}/export-csv`, "_blank");
     } catch (err) {
       console.error("Export CSV Error:", err);
     }
@@ -245,7 +245,7 @@ const ReportModal = ({ isOpen, onClose, generating, setGenerating }) => {
 
   const handleExportPDF = () => {
     try {
-      window.open("http://127.0.0.1:8000/export-pdf", "_blank");
+      window.open(`${API_BASE_URL}/export-pdf`, "_blank");
     } catch (err) {
       console.error("Export PDF Error:", err);
     }
@@ -310,7 +310,7 @@ function Dashboard() {
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
-        const res = await axios.get("http://127.0.0.1:8000/live-stats");
+        const res = await api.get("/live-stats");
         const data = res.data;
 
         if (data.error) {

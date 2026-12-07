@@ -8,22 +8,24 @@ from confluent_kafka import Consumer, KafkaError, KafkaException
 # =========================
 # KAFKA CONFIG
 # =========================
-KAFKA_BROKER = 'localhost:9092'
+KAFKA_BROKER = os.getenv('KAFKA_BROKER', 'localhost:9092')
 TOPIC = 'covid_tweets'
 GROUP_ID = 'sentiment-processor-group'
 
 # =========================
 # FASTAPI CONFIG
 # =========================
-API_URL = 'http://127.0.0.1:8000/predict'
+BACKEND_URL = os.getenv('BACKEND_URL', 'http://127.0.0.1:8000').rstrip('/')
+API_URL = f'{BACKEND_URL}/api/predict'
 
 # =========================
 # POSTGRES CONFIG
 # =========================
-DB_HOST = '127.0.0.1'
-DB_PORT = '5433'
-DB_NAME = 'covid_sentiment'
-DB_USER = 'covid_user'
+DATABASE_URL = os.getenv('DATABASE_URL')
+DB_HOST = os.getenv('DB_HOST', '127.0.0.1')
+DB_PORT = os.getenv('DB_PORT', '5433')
+DB_NAME = os.getenv('DB_NAME', 'covid_sentiment')
+DB_USER = os.getenv('DB_USER', 'covid_user')
 DB_PASS = os.getenv('DB_PASS', '')
 
 # =========================
@@ -32,13 +34,16 @@ DB_PASS = os.getenv('DB_PASS', '')
 def get_db_connection(retries=5, delay=3):
     for i in range(retries):
         try:
-            conn = psycopg2.connect(
-                host=DB_HOST,
-                port=DB_PORT,
-                dbname=DB_NAME,
-                user=DB_USER,
-                password=DB_PASS
-            )
+            if DATABASE_URL:
+                conn = psycopg2.connect(DATABASE_URL)
+            else:
+                conn = psycopg2.connect(
+                    host=DB_HOST,
+                    port=DB_PORT,
+                    dbname=DB_NAME,
+                    user=DB_USER,
+                    password=DB_PASS
+                )
             print("Connected to PostgreSQL successfully")
             return conn
         except Exception as e:

@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import requests
+import os
 import folium
 from streamlit_folium import st_folium
 import plotly.graph_objects as go
@@ -18,7 +19,7 @@ st.set_page_config(
 )
 
 # Base API url
-API_URL = "http://127.0.0.1:8000"
+API_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
 
 def inject_custom_css():
     st.markdown("""
@@ -460,14 +461,14 @@ def render_predict():
         st.session_state.retrain_triggered = False
         with st.spinner("Re-training transformer model on collected data..."):
             try:
-                res = requests.post(f"{API_URL}/retrain")
+                res = requests.post(f"{API_URL}/api/retrain")
                 if res.status_code == 200:
                     status_data = res.json()
                     st.success(status_data.get("message", "Model retrained successfully!"))
                     # Re-run prediction if text is present
                     if st.session_state.get('tweet_input', '').strip():
                         # Trigger predictor
-                        response = requests.post(f"{API_URL}/predict", json={
+                        response = requests.post(f"{API_URL}/api/predict", json={
                             "text": st.session_state.tweet_input,
                             "save": True
                         })
@@ -504,7 +505,7 @@ def render_predict():
             if text.strip():
                 with st.spinner("Analyzing text..."):
                     try:
-                        response = requests.post(f"{API_URL}/predict", json={
+                        response = requests.post(f"{API_URL}/api/predict", json={
                             "text": text,
                             "save": True
                         })
@@ -605,7 +606,7 @@ def show_export_dialog():
     pdf_ready = False
     pdf_bytes = b""
     try:
-        pdf_res = requests.get(f"{API_URL}/export-pdf")
+        pdf_res = requests.get(f"{API_URL}/api/export-pdf")
         if pdf_res.status_code == 200:
             pdf_bytes = pdf_res.content
             pdf_ready = True
@@ -630,7 +631,7 @@ def show_export_dialog():
     csv_ready = False
     csv_bytes = b""
     try:
-        csv_res = requests.get(f"{API_URL}/export-csv")
+        csv_res = requests.get(f"{API_URL}/api/export-csv")
         if csv_res.status_code == 200:
             csv_bytes = csv_res.content
             csv_ready = True
@@ -653,7 +654,7 @@ def render_dashboard():
     # Fetch live stats
     stats = {}
     try:
-        res = requests.get(f"{API_URL}/live-stats")
+        res = requests.get(f"{API_URL}/api/live-stats")
         if res.status_code == 200:
             stats = res.json()
     except Exception as e:
@@ -721,7 +722,7 @@ def render_dashboard():
     # NLP Insights Panel
     insights = []
     try:
-        ins_res = requests.get(f"{API_URL}/insights")
+        ins_res = requests.get(f"{API_URL}/api/insights")
         if ins_res.status_code == 200:
             insights = ins_res.json().get('insights', [])
     except:
@@ -753,7 +754,7 @@ def render_dashboard():
     # Global Sentiment Map (Folium)
     geo_data = []
     try:
-        geo_res = requests.get(f"{API_URL}/geo-sentiment")
+        geo_res = requests.get(f"{API_URL}/api/geo-sentiment")
         if geo_res.status_code == 200:
             geo_data = geo_res.json()
     except:
@@ -1022,7 +1023,7 @@ def render_history():
     history_data = []
     loading = True
     try:
-        response = requests.get(f"{API_URL}/history")
+        response = requests.get(f"{API_URL}/api/history")
         if response.status_code == 200:
             history_data = response.json()
             loading = False

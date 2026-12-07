@@ -1,7 +1,7 @@
 import requests
 
 def test_predict():
-    url = "http://127.0.0.1:8000/predict"
+    url = "http://127.0.0.1:8000/api/predict"
     
     test_inputs = [
         "I am so stressed about the quarantine, life is miserable right now.",

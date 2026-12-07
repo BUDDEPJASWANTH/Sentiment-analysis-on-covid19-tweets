@@ -23,21 +23,25 @@ from insights import generate_daily_insights
 # -------------------------------
 # Database Configuration
 # -------------------------------
-DB_HOST = '127.0.0.1'
-DB_PORT = '5433'
-DB_NAME = 'covid_sentiment'
-DB_USER = 'covid_user'
+DATABASE_URL = os.getenv('DATABASE_URL')
+DB_HOST = os.getenv('DB_HOST', '127.0.0.1')
+DB_PORT = os.getenv('DB_PORT', '5433')
+DB_NAME = os.getenv('DB_NAME', 'covid_sentiment')
+DB_USER = os.getenv('DB_USER', 'covid_user')
 DB_PASS = os.getenv('DB_PASS', '')
 
 def get_db_connection():
     try:
-        conn = psycopg2.connect(
-            host=DB_HOST,
-            port=DB_PORT,
-            dbname=DB_NAME,
-            user=DB_USER,
-            password=DB_PASS
-        )
+        if DATABASE_URL:
+            conn = psycopg2.connect(DATABASE_URL)
+        else:
+            conn = psycopg2.connect(
+                host=DB_HOST,
+                port=DB_PORT,
+                dbname=DB_NAME,
+                user=DB_USER,
+                password=DB_PASS
+            )
         return conn
     except Exception as e:
         print(f"Database connection error: {repr(e)}")
@@ -48,7 +52,7 @@ def get_db_connection():
 # -------------------------------
 # Load Transformer Model
 # -------------------------------
-MODEL_DIR = "./model_transformer"
+MODEL_DIR = os.path.join(os.path.dirname(__file__), "model_transformer")
 if not os.path.exists(MODEL_DIR):
     print(f"Warning: Model directory {MODEL_DIR} not found. Ensure training is complete.")
     tokenizer = None
@@ -84,10 +88,11 @@ class TextInput(BaseModel):
     save: bool = False
 
 @app.get("/")
+@app.get("/api/")
 def home():
     return {"message": "COVID Sentiment API (Transformer Edition) is running"}
 
-@app.post("/predict")
+@app.post("/api/predict")
 def predict(data: TextInput):
     if model_transformer is None or tokenizer is None:
         return {"error": "Model not loaded"}
@@ -145,7 +150,10 @@ def predict(data: TextInput):
 
     # 5. Save to user_retrain.csv
     try:
-        csv_path = "../data/user_retrain.csv"
+        csv_path = os.getenv(
+            "USER_RETRAIN_CSV",
+            os.path.join(os.path.dirname(__file__), "..", "data", "user_retrain.csv")
+        )
         file_exists = os.path.exists(csv_path)
         with open(csv_path, 'a', newline='', encoding='utf-8') as f:
             writer = csv.writer(f)
@@ -183,7 +191,7 @@ def predict(data: TextInput):
         "cleaned_text": cleaned_text
     }
 
-@app.get("/live-stats")
+@app.get("/api/live-stats")
 def live_stats():
     conn = get_db_connection()
     if not conn:
@@ -217,10 +225,16 @@ def live_stats():
         if conn:
             conn.close()
 
-@app.post("/retrain")
+@app.post("/api/retrain")
 def retrain_model():
     """Trigger the local transformer training script and reload exactly in memory."""
     global model_transformer, tokenizer
+    if os.getenv("VERCEL") == "1":
+        return {
+            "status": "error",
+            "message": "Model retraining is unavailable on Vercel because its filesystem is not persistent."
+        }
+
     try:
         # Run the training script synchronously
         print("Starting synchronous model training...")
@@ -238,7 +252,7 @@ def retrain_model():
         traceback.print_exc()
         return {"status": "error", "message": str(e)}
 
-@app.get("/insights")
+@app.get("/api/insights")
 def get_insights():
     conn = get_db_connection()
     if not conn:
@@ -253,7 +267,7 @@ def get_insights():
         if conn:
             conn.close()
 
-@app.get("/geo-sentiment")
+@app.get("/api/geo-sentiment")
 def get_geo_sentiment():
     conn = get_db_connection()
     if not conn:
@@ -284,7 +298,7 @@ def get_geo_sentiment():
     finally:
         if conn:
             conn.close()
-@app.get("/history")
+@app.get("/api/history")
 def get_history():
     conn = get_db_connection()
     if not conn:
@@ -306,7 +320,7 @@ def get_history():
         if conn:
             conn.close()
 
-@app.get("/export-csv")
+@app.get("/api/export-csv")
 def export_csv():
     conn = get_db_connection()
     if not conn:
@@ -329,7 +343,7 @@ def export_csv():
         if conn:
             conn.close()
 
-@app.get("/export-pdf")
+@app.get("/api/export-pdf")
 def export_pdf():
     conn = get_db_connection()
     if not conn:

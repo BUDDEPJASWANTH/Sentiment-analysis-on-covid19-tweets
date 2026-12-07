@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+pandas
+transformers
+torch
+psycopg2-binary
+fpdf2
+matplotlib
+scikit-learn

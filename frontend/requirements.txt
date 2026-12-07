@@ -1,0 +1,6 @@
+streamlit>=1.13.0
+pandas
+requests
+folium>=0.12.0
+streamlit-folium>=0.11.0
+plotly

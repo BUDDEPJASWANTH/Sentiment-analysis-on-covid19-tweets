@@ -1,36 +1,47 @@
 import json
+import os
 import time
 import uuid
 import random
 import pandas as pd
-from confluent_kafka import Producer
-from confluent_kafka.admin import AdminClient, NewTopic
+from typing import Any
+from importlib import import_module
+
+try:
+    kafka = import_module("confluent_kafka")
+    kafka_admin = import_module("confluent_kafka.admin")
+except ImportError:
+    kafka = None
+    kafka_admin = None
 
 # Configuration
-KAFKA_BROKER = 'localhost:9092'
+KAFKA_BROKER = os.getenv('KAFKA_BROKER', 'localhost:9092')
 TOPIC = 'covid_tweets'
 DATA_PATH = 'data/covid_dataset.csv'
 
-def delivery_report(err, msg):
+def delivery_report(err: Any, msg: Any) -> None:
     if err is not None:
         print(f"Message delivery failed: {err}")
     else:
         print(f"Message delivered to {msg.topic()} [{msg.partition()}]")
 
 def create_topic_if_not_exists():
-    admin_client = AdminClient({'bootstrap.servers': KAFKA_BROKER})
+    if kafka_admin is None:
+        raise RuntimeError("Kafka support is unavailable. Install it with: pip install confluent-kafka")
+
+    admin_client = kafka_admin.AdminClient({'bootstrap.servers': KAFKA_BROKER})
     topic_metadata = admin_client.list_topics(timeout=5)
     
     if TOPIC not in topic_metadata.topics:
         print(f"Topic {TOPIC} not found. Creating...")
-        new_topic = NewTopic(TOPIC, num_partitions=1, replication_factor=1)
+        new_topic = kafka_admin.NewTopic(TOPIC, num_partitions=1, replication_factor=1)
         admin_client.create_topics([new_topic])
         time.sleep(2)  # Wait for consensus
         print(f"Created topic {TOPIC}.")
 
 def simulate_stream():
     create_topic_if_not_exists()
-    producer = Producer({'bootstrap.servers': KAFKA_BROKER})
+    producer = kafka.Producer({'bootstrap.servers': KAFKA_BROKER})
     
     print(f"Loading data from {DATA_PATH}...")
     try:
